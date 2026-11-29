@@ -128,7 +128,10 @@ export function useCircuitState(storageKey) {
 
   return {
     copyFrom(circuit) {
-      setNodes(circuit.nodes.map(({ type, ...node }) => ({ ...node, state: type.initialState?.() ?? null })))
+      setNodes(circuit.nodes.map((node) => {
+        const { id, typeId, label, x, y, on } = node
+        return { id, typeId, label, x, y, on, state: ELEMENT_TYPES[typeId].initialState?.() ?? null }
+      }))
       setWires(circuit.wires.map(w => ({ ...w })))
     },
     nodes: nodesWithType,

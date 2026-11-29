@@ -1,6 +1,6 @@
 import ReferenceGlyph from './ReferenceGlyph'
 import { FULL_PALETTE_IDS } from '../entities/elementTypes'
-import { LABS } from '../entities/labs'
+import { LABS, labKey, labLabel } from '../entities/labs'
 
 // Каталог лабораторных и свободный режим. На карточках — значки изучаемых узлов.
 export default function MainMenu({ onOpenLab, onOpenFree }) {
@@ -16,15 +16,15 @@ export default function MainMenu({ onOpenLab, onOpenFree }) {
         </details>
         <span className="menu__kicker">Программный комплекс по дисциплине «Схемотехника ЭВМ»</span>
         <h1>Лабораторные работы</h1>
-        <p>Интерактивные задания для изучения цифровой логики. Собирайте схемы, проверяйте их работу и закрепляйте знания на практике.</p>
+        <p>Интерактивные задания для изучения цифровой логики. Собирайте схемы, проверяйте их работу и закрепляйте знания на практике. Для лабораторной №6 откройте вариант, выданный преподавателем.</p>
         <div className="menu__downloads">
-          <a className="btn btn--ghost" href="./docs/vse-laby.docx" download>
-            Скачать все лабораторные работы (Word)
+          <a className="btn btn--ghost" href="./docs/vse-laby.pdf" download>
+            Скачать все лабораторные работы (PDF)
           </a>
-          <a className="btn btn--ghost" href="./docs/shablon-otcheta.docx" download>
+          <a className="btn btn--ghost" href="./docs/shablon-otcheta.pdf" download>
             Скачать шаблон отчёта
           </a>
-          <a className="btn btn--ghost" href="./docs/rukovodstvo-polzovatelya.docx" download>
+          <a className="btn btn--ghost" href="./docs/rukovodstvo-polzovatelya.pdf" download>
             Руководство пользователя
           </a>
         </div>
@@ -33,12 +33,12 @@ export default function MainMenu({ onOpenLab, onOpenFree }) {
       <section className="menu__grid">
         {LABS.map((lab) => (
           <div
-            key={lab.number}
+            key={labKey(lab)}
             className="lab-card"
             role="button"
             tabIndex={0}
-            onClick={() => onOpenLab(lab.number)}
-            onKeyDown={(e) => e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ') && onOpenLab(lab.number)}
+            onClick={() => onOpenLab(lab)}
+            onKeyDown={(e) => e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ') && onOpenLab(lab)}
           >
             <div className="lab-card__icon">
               {lab.reference
@@ -49,12 +49,12 @@ export default function MainMenu({ onOpenLab, onOpenFree }) {
                 ))}
             </div>
             <div className="lab-card__top-row">
-              <span className="lab-card__badge">Лабораторная работа №{lab.number}</span>
+              <span className="lab-card__badge">{labLabel(lab)}</span>
               <a
                 className="lab-card__download"
-                href={`./docs/lab-${lab.number}.docx`}
+                href={`./docs/lab-${labKey(lab)}.pdf`}
                 download
-                title="Скачать методичку (Word)"
+                title="Скачать методичку (PDF)"
                 onClick={(e) => e.stopPropagation()}
               >
                 Методичка

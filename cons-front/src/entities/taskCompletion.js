@@ -26,6 +26,13 @@ const functions = {
     const sum = functions.pcIncrement[2]([x1, x0, en])
     return [...sum, ld ? a1 : sum[0], ld ? a0 : sum[1]]
   }],
+  writeBit: [['X0', 'A0', 'WE'], ['N0'], ([x, a, we]) => [we ? a : x]],
+  writeWord: [['X1', 'X0', 'A1', 'A0', 'WE'], ['N1', 'N0'], ([x1, x0, a1, a0, we]) => we ? [a1, a0] : [x1, x0]],
+  diffBit: [['X0', 'A0'], ['E0'], ([x, a]) => [x !== a]],
+  diffWord: [['X1', 'X0', 'A1', 'A0'], ['E1', 'E0', 'CHG'], ([x1, x0, a1, a0]) => {
+    const high = x1 !== a1, low = x0 !== a0
+    return [high, low, high || low]
+  }],
   and3: [['A', 'B', 'C'], ['F'], ([a, b, c]) => [a && b && c]],
   implication: [['A', 'B'], ['F'], ([a, b]) => [!a || b]],
   andNot: [['A', 'B'], ['F'], ([a, b]) => [a && !b]],
@@ -206,11 +213,25 @@ function issue(message, nodes = [], wires = []) {
   return { message, nodeIds: nodes.map(n => n.id), wireIds: wires.filter(Boolean).map(w => w.id) }
 }
 
-function checkProgramCounter(check, nodes, wires, sources, sinks) {
-  const registered = check === 'pcRegister'
-  const [inNames, outNames] = registered
-    ? [['EN', 'A1', 'A0', 'LD', 'C'], [...functions.pcSelect[1], 'Q1', 'Q0']]
-    : functions[check]
+// В третьем задании текущие X1, X0 берутся с регистра. Остальная
+// комбинационная часть подчиняется той же таблице, что и во втором.
+const variantChecks = {
+  pcIncrement: { counts: { HS: 2 } },
+  pcSelect: { counts: { HS: 2, MUX2: 2 } },
+  pcRegister: { counts: { HS: 2, MUX2: 2, D_TRIGGER: 2 }, logic: 'pcSelect', data: ['N0', 'N1'] },
+  writeBit: { counts: { MUX2: 1 } },
+  writeWord: { counts: { MUX2: 2 } },
+  writeRegister: { counts: { MUX2: 2, D_TRIGGER: 2 }, logic: 'writeWord', data: ['N0', 'N1'] },
+  diffBit: { counts: { XOR: 1 } },
+  diffWord: { counts: { XOR: 2, OR: 1 } },
+  diffRegister: { counts: { XOR: 2, OR: 1, D_TRIGGER: 2 }, logic: 'diffWord', data: ['A0', 'A1'] },
+}
+
+function checkVariant(check, nodes, wires, sources, sinks) {
+  const { counts, logic, data } = variantChecks[check]
+  const [inputs, outputs, calculate] = functions[logic ?? check]
+  const inNames = logic ? [...inputs.filter(name => !['X1', 'X0'].includes(name)), 'C'] : inputs
+  const outNames = logic ? [...outputs, 'Q1', 'Q0'] : outputs
   for (const [terminals, names] of [[sources, inNames], [sinks, outNames]]) {
     const labels = terminals.map(n => signalName(n.label))
     if (labels.length !== names.length || names.some(name => !labels.includes(name))) {
@@ -218,12 +239,13 @@ function checkProgramCounter(check, nodes, wires, sources, sinks) {
         terminals.filter((_, i) => !names.includes(labels[i]) || labels.indexOf(labels[i]) !== i))
     }
   }
-  const counts = { HS: 2, MUX2: check === 'pcIncrement' ? 0 : 2, D_TRIGGER: registered ? 2 : 0 }
+  const extra = nodes.filter(n => !['INPUT', 'OUTPUT'].includes(n.typeId) && !counts[n.typeId])
+  if (extra.length) return issue('На поле есть лишние элементы для этого этапа.', extra)
   for (const [id, count] of Object.entries(counts)) {
     const parts = nodes.filter(n => n.typeId === id)
     if (parts.length !== count) return issue(`Элемент «${ELEMENT_TYPES[id].label}»: требуется ${count}, на поле ${parts.length}.`, parts)
   }
-  if (!registered) {
+  if (!logic) {
     const table = buildCircuitTable(nodes, wires)
     if (table.status !== 'ok' || table.transition) return issue('До подключения регистра схема должна быть комбинационной.', sinks)
     return checkFunction(table, functions[check], sinks, sources)
@@ -242,7 +264,7 @@ function checkProgramCounter(check, nodes, wires, sources, sinks) {
   }
   // Проверяем переход из каждого адреса на копиях состояний. Живая схема сохраняет свой такт.
   for (let q = 0; q < 4; q++) {
-    for (let mask = 0; mask < 32; mask++) {
+    for (let mask = 0; mask < 2 ** inNames.length; mask++) {
       const signals = Object.fromEntries(inNames.map((name, i) => [name, Boolean(mask & (1 << i))]))
       const probe = nodes.map(n => {
         if (n.typeId === 'INPUT') return { ...n, on: signals[signalName(n.label)] }
@@ -250,14 +272,18 @@ function checkProgramCounter(check, nodes, wires, sources, sinks) {
         return n
       })
       const { values, nextStates } = evaluateCircuit(probe, wires)
-      const expected = functions.pcSelect[2]([q >> 1, q & 1, signals.EN, signals.A1, signals.A0, signals.LD])
-      const context = `Q1Q0=${q.toString(2).padStart(2, '0')}, A1A0=${+signals.A1}${+signals.A0}, EN=${+signals.EN}, LD=${+signals.LD}, C=${+signals.C}`
-      for (const [i, name] of functions.pcSelect[1].entries()) {
+      signals.X1 = !!(q & 2)
+      signals.X0 = !!(q & 1)
+      const expected = calculate(inputs.map(name => signals[name]))
+      const levels = Object.fromEntries(outputs.map((name, i) => [name, expected[i]]))
+      const context = `Q1Q0=${q.toString(2).padStart(2, '0')}, ${inNames.map(name => `${name}=${+signals[name]}`).join(', ')}`
+      for (const [i, name] of outputs.entries()) {
         const actual = Number(values.get(named[name].id).display)
         if (actual !== Number(expected[i])) return issue(`При ${context} на ${name} получено ${actual}, ожидается ${+expected[i]}.`, [named[name]])
       }
       for (const bit of [0, 1]) {
-        const wanted = signals.C ? expected[4 - bit] : (q >> bit) & 1
+        const next = levels[data[bit]] ?? signals[data[bit]]
+        const wanted = signals.C ? next : (q >> bit) & 1
         if (Number(nextStates.get(stages[bit].id).q) !== Number(wanted)) {
           return issue(`При ${context} разряд Q${bit} должен принять ${+wanted}. Проверьте его вход D.`, [stages[bit]], [driver(stages[bit], 0)])
         }
@@ -275,7 +301,7 @@ export function checkTask(check, nodes, wires) {
   const open = nodes.filter(n => Array.from({ length: n.type.inputCount }, (_, i) => i)
     .some(i => !wires.some(w => w.toNodeId === n.id && w.toPort === i)))
   if (open.length) return issue('У выделенных элементов есть неподключённые входы.', open)
-  if (['pcIncrement', 'pcSelect', 'pcRegister'].includes(check)) return checkProgramCounter(check, nodes, wires, sources, sinks)
+  if (variantChecks[check]) return checkVariant(check, nodes, wires, sources, sinks)
   if (['toggle', 'parallel', 'shift', 'ring'].includes(check)) return checkFlipFlops(check, nodes, wires)
   const table = buildCircuitTable(nodes, wires)
   if (table.status === 'toomany') return issue('Для проверки поддерживается до шести входов.', sources)

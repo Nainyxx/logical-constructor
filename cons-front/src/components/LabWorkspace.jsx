@@ -3,7 +3,8 @@ import LibraryPanel from './LibraryPanel'
 import Workspace from './Workspace'
 import MethodologyPanel from './MethodologyPanel'
 import { useCircuitState } from '../hooks/useCircuitState'
-import { getLab } from '../entities/labs'
+import { makeStarter } from '../entities/labSixStarters'
+import { labKey, labLabel } from '../entities/labs'
 import { useTaskReview } from '../hooks/useTaskReview'
 
 function TaskIndicator({ task, number, done }) {
@@ -17,14 +18,15 @@ function TaskIndicator({ task, number, done }) {
 }
 
 // экран лабы: библиотека, холст с вкладками заданий, методичка. у каждой вкладки свой холст
-export default function LabWorkspace({ number, onBack }) {
-  const lab = getLab(number)
+export default function LabWorkspace({ lab, onBack }) {
+  const key = labKey(lab)
+  const [loadCount, setLoadCount] = useState(0)
   const [activeTab, setActiveTab] = useState(0)
   const [showMethodology, setShowMethodology] = useState(true)
 
-  const task0 = useCircuitState(`lab:${lab.number}:0`)
-  const task1 = useCircuitState(`lab:${lab.number}:1`)
-  const task2 = useCircuitState(`lab:${lab.number}:2`)
+  const task0 = useCircuitState(`lab:${key}:0`)
+  const task1 = useCircuitState(`lab:${key}:1`)
+  const task2 = useCircuitState(`lab:${key}:2`)
   const circuits = [task0, task1, task2]
   const activeCircuit = circuits[activeTab]
   const reviews = [
@@ -34,13 +36,18 @@ export default function LabWorkspace({ number, onBack }) {
   ]
   const { review, verify } = reviews[activeTab]
 
+  function loadCircuit(source) {
+    activeCircuit.copyFrom(source)
+    setLoadCount(count => count + 1)
+  }
+
   return (
     <div className="lab">
       <header className="lab__topbar">
         <button type="button" className="btn btn--ghost" onClick={onBack}>
           ← К каталогу
         </button>
-        <h1 className="lab__title">Лабораторная работа №{lab.number}</h1>
+        <h1 className="lab__title">{labLabel(lab)}</h1>
         <div className="lab__topbar-actions">
           <div className="task-indicators" role="group" aria-label="Выполнение заданий">
             {lab.tasks.map((task, i) => (
@@ -76,16 +83,19 @@ export default function LabWorkspace({ number, onBack }) {
           </div>
 
           <div className="task-review">
+            {lab.variant && !activeCircuit.nodes.length && (
+              <button type="button" className="btn btn--ghost" onClick={() => loadCircuit(makeStarter(lab, activeTab))}>Открыть заготовку</button>
+            )}
             {lab.cumulative && activeTab > 0 && !activeCircuit.nodes.length && circuits[activeTab - 1].nodes.length > 0 && (
-              <button type="button" className="btn btn--ghost" onClick={() => activeCircuit.copyFrom(circuits[activeTab - 1])}>
+              <button type="button" className="btn btn--ghost" onClick={() => loadCircuit(circuits[activeTab - 1])}>
                 Взять схему задания {activeTab}
               </button>
             )}
             <button type="button" className="btn btn--ghost" onClick={verify}>Проверить выполнение задания</button>
             <span role="status">{review && (review.done ? 'Задание выполнено.' : review.error.message)}</span>
           </div>
-          <Workspace key={activeTab} {...activeCircuit} error={review?.error}
-            reportTitle={`Лабораторная работа №${number} · Задание ${activeTab + 1}`}
+          <Workspace key={`${activeTab}:${loadCount}`} {...activeCircuit} error={review?.error}
+            reportTitle={`${labLabel(lab)} · Задание ${activeTab + 1}`}
             reportIndicators={reviews.map(r => Boolean(r.review?.done))} />
         </div>
 

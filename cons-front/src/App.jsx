@@ -10,13 +10,13 @@ export default function App() {
 
   let content
   if (screen.name === 'lab') {
-    content = <LabWorkspace number={screen.number} onBack={() => setScreen({ name: 'menu' })} />
+    content = <LabWorkspace lab={screen.lab} onBack={() => setScreen({ name: 'menu' })} />
   } else if (screen.name === 'free') {
     content = <FreeMode onBack={() => setScreen({ name: 'menu' })} />
   } else {
     content = (
       <MainMenu
-        onOpenLab={(number) => setScreen({ name: 'lab', number })}
+        onOpenLab={(lab) => setScreen({ name: 'lab', lab })}
         onOpenFree={() => setScreen({ name: 'free' })}
       />
     )
