@@ -284,6 +284,7 @@ export default function Workspace({
       ? { text: 'Разместите элементы', ready: false }
       : freeInputs > 0
         ? { text: `Не подключено входов: ${freeInputs}`, ready: false }
+        : error ? { text: 'Проверка задания выявила ошибку', ready: false }
         : { text: 'Все входы подключены', ready: true }
 
   return (

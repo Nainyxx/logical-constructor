@@ -7,16 +7,20 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
+node_modules/
+/dist/
+/dist-ssr/
+
+# Отчёты и артефакты локальных тестов
+/coverage/
+/playwright-report/
+/test-results/
+/playwright/.cache/
 
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
 .idea
-.DS_Store
 *.suo
 *.ntvs*
 *.njsproj
@@ -24,4 +28,4 @@ dist-ssr
 *.sw?
 
 # electron-builder
-release
+/release/

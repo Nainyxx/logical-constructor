@@ -10,7 +10,7 @@ export default function MainMenu({ onOpenLab, onOpenFree }) {
         <details className="menu__about">
           <summary>Справка о программе</summary>
           <p><strong>Конструктор логических схем</strong> — тренажёр для лабораторных работ по цифровой логике.</p>
-          <p>КНИТУ · 2026</p>
+          <p>КНИТУ АССОИ · 2026</p>
           <h2>Авторы</h2>
           <ul>{Array.from({ length: 8 }, (_, i) => <li key={i}>Автор {i + 1}</li>)}</ul>
         </details>
@@ -21,8 +21,8 @@ export default function MainMenu({ onOpenLab, onOpenFree }) {
           <a className="btn btn--ghost" href="./docs/vse-laby.pdf" download>
             Скачать все лабораторные работы (PDF)
           </a>
-          <a className="btn btn--ghost" href="./docs/shablon-otcheta.pdf" download>
-            Скачать шаблон отчёта
+          <a className="btn btn--ghost" href="./docs/shablon-otcheta.docx" download>
+            Скачать шаблон отчёта (DOCX)
           </a>
           <a className="btn btn--ghost" href="./docs/rukovodstvo-polzovatelya.pdf" download>
             Руководство пользователя
@@ -49,7 +49,7 @@ export default function MainMenu({ onOpenLab, onOpenFree }) {
                 ))}
             </div>
             <div className="lab-card__top-row">
-              <span className="lab-card__badge">{labLabel(lab)}</span>
+              <span className="lab-card__badge">{labLabel(lab, true)}</span>
               <a
                 className="lab-card__download"
                 href={`./docs/lab-${labKey(lab)}.pdf`}

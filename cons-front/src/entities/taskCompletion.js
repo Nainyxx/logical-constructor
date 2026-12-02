@@ -227,6 +227,21 @@ const variantChecks = {
   diffRegister: { counts: { XOR: 2, OR: 1, D_TRIGGER: 2 }, logic: 'diffWord', data: ['A0', 'A1'] },
 }
 
+// В детекторе тип узла и вход A0/A1 определяют роль индикатора даже с заводской подписью F, G…
+function detectorLabels(nodes, wires) {
+  const byId = new Map(nodes.map(node => [node.id, node]))
+  return nodes.map(node => {
+    if (node.typeId !== 'OUTPUT' || !/^[F-Z]$/.test(node.label)) return node
+    const wire = wires.find(w => w.toNodeId === node.id)
+    const driver = byId.get(wire?.fromNodeId)
+    if (driver?.typeId === 'OR') return { ...node, label: 'CHG' }
+    if (!['XOR', 'D_TRIGGER'].includes(driver?.typeId) || wire.fromPort) return node
+    const data = wires.filter(w => w.toNodeId === driver.id && (driver.typeId === 'XOR' || w.toPort === 0))
+      .map(w => byId.get(w.fromNodeId)).find(n => n?.typeId === 'INPUT' && /^A[01]$/.test(signalName(n.label)))
+    return data ? { ...node, label: (driver.typeId === 'XOR' ? 'E' : 'Q') + data.label.trim().slice(-1) } : node
+  })
+}
+
 function checkVariant(check, nodes, wires, sources, sinks) {
   const { counts, logic, data } = variantChecks[check]
   const [inputs, outputs, calculate] = functions[logic ?? check]
@@ -294,6 +309,7 @@ function checkVariant(check, nodes, wires, sources, sinks) {
 }
 
 export function checkTask(check, nodes, wires) {
+  if (['diffBit', 'diffWord', 'diffRegister'].includes(check)) nodes = detectorLabels(nodes, wires)
   if (!nodes.length) return issue('Поле пустое. Добавьте элементы схемы.')
   const sources = nodes.filter(n => n.typeId === 'INPUT')
   const sinks = nodes.filter(n => n.typeId === 'OUTPUT').sort((a, b) => a.y - b.y || a.x - b.x)

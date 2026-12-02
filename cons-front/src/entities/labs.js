@@ -608,6 +608,6 @@ export function labKey(lab) {
   return lab.variant > 1 ? `${lab.number}-${lab.variant}` : String(lab.number)
 }
 
-export function labLabel(lab) {
-  return `Лабораторная работа №${lab.number}${lab.variant ? ` (вариант ${lab.variant})` : ''}`
+export function labLabel(lab, compact = false) {
+  return `Лабораторная работа №${lab.number}${lab.variant ? ` (${compact ? 'вар.\u00a0' : 'вариант '}${lab.variant})` : ''}`
 }
