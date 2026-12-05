@@ -38,15 +38,18 @@
       "output": "release"
     },
     "win": {
+      "icon": "build/chip.ico",
       "target": "portable",
       "artifactName": "logical-constructor.exe"
     },
     "linux": {
+      "icon": "public/chip.png",
       "target": "AppImage",
       "artifactName": "logical-constructor.AppImage",
       "category": "Education"
     },
     "mac": {
+      "icon": "build/chip.icns",
       "target": "dmg",
       "artifactName": "logical-constructor.dmg",
       "category": "public.app-category.education"

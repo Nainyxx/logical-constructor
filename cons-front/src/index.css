@@ -167,7 +167,17 @@ button {
 }
 
 .menu__about h2 { font-size: 15px; margin: 10px 0 4px; }
-.menu__about ul { padding-left: 20px; margin: 0; columns: 2; max-width: 360px; }
+.menu__authors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 6px 24px;
+  max-width: 640px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu__authors a { color: var(--accent); }
 
 .task-review {
   display: flex;

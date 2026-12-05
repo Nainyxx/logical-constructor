@@ -2,6 +2,17 @@ import ReferenceGlyph from './ReferenceGlyph'
 import { FULL_PALETTE_IDS } from '../entities/elementTypes'
 import { LABS, labKey, labLabel } from '../entities/labs'
 
+const AUTHORS = [
+  ['Шакиев А.', 'Nainyxx'],
+  ['Хабиров М.', 'mart1alis'],
+  ['Булатов А.', 'SA1GA1'],
+  ['Веселков А.', 'CLEVER1337'],
+  ['Плохих О.', 'hih0lp'],
+  ['Захаров И.', 'Nahichun'],
+  ['Сучков Н.', 'NekitUP'],
+  ['Храпутский Н.', 'I2-Fedor-2I'],
+]
+
 // Каталог лабораторных и свободный режим. На карточках — значки изучаемых узлов.
 export default function MainMenu({ onOpenLab, onOpenFree }) {
   return (
@@ -12,9 +23,17 @@ export default function MainMenu({ onOpenLab, onOpenFree }) {
           <p><strong>Конструктор логических схем</strong> — тренажёр для лабораторных работ по цифровой логике.</p>
           <p>КНИТУ АССОИ · 2026</p>
           <h2>Авторы</h2>
-          <ul>{Array.from({ length: 8 }, (_, i) => <li key={i}>Автор {i + 1}</li>)}</ul>
+          <ul className="menu__authors">
+            {AUTHORS.map(([name, login]) => (
+              <li key={login}>
+                {name}{' '}
+                <a href={`https://github.com/${login}`} target="_blank" rel="noopener noreferrer"
+                  aria-label={`Профиль ${name} на GitHub, ${login}`}>@{login}</a>
+              </li>
+            ))}
+          </ul>
         </details>
-        <span className="menu__kicker">Программный комплекс по дисциплине «Схемотехника ЭВМ»</span>
+        <span className="menu__kicker">Дисциплина «Архитектура ЭВМ» · Раздел «Схемотехника ЭВМ»</span>
         <h1>Лабораторные работы</h1>
         <p>Интерактивные задания для изучения цифровой логики. Собирайте схемы, проверяйте их работу и закрепляйте знания на практике. Для лабораторной №6 откройте вариант, выданный преподавателем.</p>
         <div className="menu__downloads">

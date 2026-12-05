@@ -1,10 +1,11 @@
 // точка входа десктопной версии: открывает собранный vite-бандл из dist/
-const { app, BrowserWindow, dialog, ipcMain, Menu } = require('electron')
+const { app, BrowserWindow, dialog, ipcMain, Menu, shell } = require('electron')
 const { copyFile } = require('node:fs/promises')
 const path = require('node:path')
 const { activationStore } = require('./activation.cjs')
 
 const promptFile = path.join(__dirname, 'activation.html')
+const windowIcon = path.join(__dirname, '..', 'dist', 'chip.png')
 let activationWindow
 let activationPageUrl
 let store
@@ -50,7 +51,7 @@ function createWindow() {
   if (!activated) {
     activationPageUrl = undefined
     activationWindow = new BrowserWindow({
-      width: 580, height: 420, autoHideMenuBar: true,
+      width: 580, height: 420, autoHideMenuBar: true, icon: windowIcon,
       webPreferences: { preload: path.join(__dirname, 'activation-preload.cjs'), devTools: false },
     })
     activationWindow.webContents.on('will-navigate', event => event.preventDefault())
@@ -67,8 +68,15 @@ function createWindow() {
     width: 1400,
     height: 900,
     title: 'Конструктор логических схем',
+    icon: windowIcon,
     autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs') },
+  })
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\/github\.com\/[a-z\d-]+$/i.test(url)) {
+      shell.openExternal(url).catch(error => dialog.showErrorBox('Не удалось открыть профиль GitHub', error.message))
+    }
+    return { action: 'deny' }
   })
   win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'))
 }
