@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # собирает React-приложение, вшивает его в лаунчер и кросс-компилирует
-# под windows/macos/linux — запускать из папки launcher/
+# под Windows и Linux — запускать из папки launcher/
 set -euo pipefail
 cd "$(dirname "$0")"
 

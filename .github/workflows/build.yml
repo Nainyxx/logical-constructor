@@ -17,8 +17,6 @@ jobs:
             file: logical-constructor.exe
           - os: ubuntu-latest
             file: logical-constructor.AppImage
-          - os: macos-latest
-            file: logical-constructor.dmg
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -34,10 +32,7 @@ jobs:
           cache-dependency-path: cons-front/package-lock.json
 
       - run: npm ci
-      - run: npx vite build
-      - run: npx electron-builder --publish never
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - run: npm run dist
       - run: ls -la release
 
       - uses: actions/upload-artifact@v4

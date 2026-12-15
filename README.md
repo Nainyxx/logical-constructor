@@ -16,15 +16,12 @@
 |---|---|
 | Windows | ⬇️ **[logical-constructor.exe](https://github.com/Nainyxx/logical-constructor/releases/download/latest/logical-constructor.exe)** |
 | Linux | ⬇️ [logical-constructor.AppImage](https://github.com/Nainyxx/logical-constructor/releases/download/latest/logical-constructor.AppImage) |
-| macOS | ⬇️ [logical-constructor.dmg](https://github.com/Nainyxx/logical-constructor/releases/download/latest/logical-constructor.dmg) |
 
 Сборки обновляются автоматически после каждого пуша в `main`.
 
 - **Windows** — exe запускается сразу, установка не нужна. SmartScreen может
   предупредить о неизвестном издателе: «Подробнее» → «Выполнить в любом случае».
 - **Linux** — сделайте файл исполняемым: `chmod +x logical-constructor.AppImage`.
-- **macOS** — приложение не подписано: при первом запуске откройте его через
-  правый клик → «Открыть».
 
 ## Сборка из исходников
 
@@ -33,7 +30,7 @@ cd cons-front
 npm install
 npm run dev     # режим разработки
 npm run build   # веб-сборка в cons-front/dist/
-npm run dist    # десктопное приложение для текущей ОС в cons-front/release/
+npm run dist    # сборка для текущей ОС (Windows или Linux) в cons-front/release/
 ```
 
 Подробнее об устройстве проекта — в [cons-front/README.md](cons-front/README.md).
